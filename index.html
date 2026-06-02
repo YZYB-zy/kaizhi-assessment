@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>开智罗盘 · 多场景思维测评</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        *{box-sizing:border-box}
+        body{font-family:'Segoe UI',Roboto,sans-serif;background:#f0f4f8;margin:0;padding:20px;color:#1e293b}
+        .container{max-width:1100px;margin:0 auto;background:#fff;border-radius:32px;box-shadow:0 20px 35px -12px rgba(0,0,0,0.1);padding:24px 28px}
+        h1{font-size:1.9rem;margin-bottom:0.25rem;color:#0f172a;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+        .scene-tabs{display:flex;gap:12px;margin:20px 0;border-bottom:2px solid #e2e8f0;padding-bottom:8px}
+        .tab-btn{background:none;border:none;font-size:1.1rem;font-weight:600;padding:8px 20px;cursor:pointer;border-radius:40px;color:#64748b}
+        .tab-btn.active{background:#3b82f6;color:#fff}
+        .scene-pane{display:none}
+        .scene-pane.active-pane{display:block}
+        .question-card{background:#f8fafc;border-radius:24px;padding:18px 22px;margin-bottom:24px;border:1px solid #e2e8f0}
+        .q-text{font-weight:700;margin-bottom:16px}
+        .option{display:flex;align-items:flex-start;gap:12px;margin-bottom:12px;padding:10px 14px;border-radius:18px;background:#fff;border:1px solid #e2e8f0;cursor:pointer}
+        .option.selected{background:#eff6ff;border-color:#3b82f6}
+        input[type=radio]{margin-top:3px;accent-color:#3b82f6}
+        .option label{flex:1;cursor:pointer}
+        button{background:#3b82f6;color:#fff;border:none;font-size:1.1rem;font-weight:600;padding:14px 28px;border-radius:60px;width:100%;cursor:pointer;margin:16px 0 24px}
+        button:hover{background:#2563eb}
+        .report{background:#f1f5f9;border-radius:28px;padding:24px;margin-top:20px}
+        .persona-card{background:linear-gradient(135deg,#1e293b,#0f172a);color:#fff;border-radius:24px;padding:20px;margin-bottom:24px}
+        .persona-name{font-size:1.8rem;font-weight:800;margin-bottom:8px}
+        .kaizhi-badge{display:inline-block;background:#facc15;color:#0f172a;padding:4px 12px;border-radius:30px;font-weight:700;margin-top:12px}
+        .chart-container{max-width:400px;margin:20px auto}
+        .dimension-scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin:20px 0}
+        .score-item{background:#fff;border-radius:20px;padding:12px}
+        .score-name{font-weight:700}
+        .score-bar-bg{background:#e2e8f0;border-radius:20px;height:8px;margin-top:6px}
+        .score-bar-fill{background:#3b82f6;width:0%;height:8px;border-radius:20px}
+        .advice-box{background:#ffffffd9;padding:18px;border-radius:20px;margin-top:20px;border-left:5px solid #3b82f6}
+        .book-list{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+        .book-item{background:#eef2ff;border-radius:16px;padding:10px 14px;font-size:0.85rem;flex:1;min-width:160px}
+        .interact-buttons{display:flex;gap:12px;margin-top:20px;justify-content:center}
+        .interact-btn{background:#334155;width:auto;padding:8px 16px;font-size:0.9rem;margin:0}
+        .error-msg{background:#fee2e2;color:#b91c1c;padding:12px;border-radius:20px;margin-bottom:16px}
+        .daily-challenge{background:#fef9e3;border-radius:20px;padding:16px;margin-top:20px;text-align:center}
+        footer{font-size:0.75rem;text-align:center;color:#64748b;margin-top:28px}
+        @media (max-width:600px){.container{padding:16px}.question-card{padding:14px 16px}}
+        .modal{display:none;position:fixed;z-index:1000;left:0;top:0;width:100%;height:100%;overflow:auto;background-color:rgba(0,0,0,0.8);backdrop-filter:blur(5px)}
+        .modal-content{background-color:#fefefe;margin:5% auto;padding:20px;border-radius:32px;width:90%;max-width:1000px;max-height:90%;overflow-y:auto;position:relative;box-shadow:0 20px 35px rgba(0,0,0,0.3)}
+        .close-modal{color:#aaa;float:right;font-size:28px;font-weight:bold;cursor:pointer;position:sticky;top:0;background:white;padding:0 8px;border-radius:20px;z-index:1}
+        .close-modal:hover{color:black}
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🧠 开智罗盘 · 多场景思维测评</h1>
+    <div class="scene-tabs">
+        <button class="tab-btn active" data-scene="entre">🚀 创业思维</button>
+        <button class="tab-btn" data-scene="love">💖 爱情认知</button>
+    </div>
+    <div id="entrePane" class="scene-pane active-pane">
+        <div class="sub">6维创业思维模型 | 20题随机抽15题</div>
+        <div id="entreQuestionsContainer"></div>
+        <button id="entreSubmitBtn">✨ 提交并生成报告 ✨</button>
+    </div>
+    <div id="lovePane" class="scene-pane">
+        <div class="sub">5维恋爱思维模型 | 20题随机抽15题</div>
+        <div id="loveQuestionsContainer"></div>
+        <button id="loveSubmitBtn">✨ 提交并生成报告 ✨</button>
+    </div>
+    <footer>每次随机抽取15道题，报告将弹出窗口。每日挑战助你持续成长。</footer>
+</div>
+<div id="resultModal" class="modal">
+    <div class="modal-content">
+        <span class="close-modal">&times;</span>
+        <div id="modalReportContainer"></div>
+    </div>
+</div>
+
+<script>
+    // ========== 通用工具 ==========
+    function randItem(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+    function shuffleArray(arr) { for(let i=arr.length-1;i>0;i--){ let j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+    function randomQuestions(master, n) { return shuffleArray([...master]).slice(0,n); }
+
+    // ========== 创业场景数据 ==========
+    const ENTRE_DIMS = [
+        { id:"reverse", name:"逆向思维", desc:"能从反面、反常识角度破局" },
+        { id:"system", name:"系统思维", desc:"能预判连锁反应、二阶效应" },
+        { id:"opportunity", name:"机会敏感度", desc:"从限制、抱怨中发现需求" },
+        { id:"leverage", name:"资源杠杆思维", desc:"用少量资源撬动更大价值" },
+        { id:"cross", name:"跨界迁移能力", desc:"跨领域应用概念与方法" },
+        { id:"iterate", name:"容错迭代思维", desc:"接受失败，快速学习" }
+    ];
+
+    // 创业20题（高质量，每题4选项，6维分值）
+    const ENTRE_MASTER_FULL = [
+        { text: "你发现一家新开的餐厅生意火爆，但旁边有几家空置店铺。你会怎么做？", options: [
+            { text: "开一家类似的餐厅，分一杯羹", scores: { reverse:0, system:0, opportunity:1, leverage:0, cross:0, iterate:0 } },
+            { text: "开一家完全不同的店铺，比如书店", scores: { reverse:1, system:0, opportunity:1, leverage:0, cross:1, iterate:0 } },
+            { text: "分析火爆餐厅的弱点，开一家互补型店铺", scores: { reverse:2, system:2, opportunity:2, leverage:1, cross:1, iterate:1 } },
+            { text: "先观察三个月再说", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你的团队做了一个产品，上线后反响平平。你会优先？", options: [
+            { text: "加大广告投放", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:1 } },
+            { text: "直接做下一个新产品", scores: { reverse:1, system:0, opportunity:0, leverage:0, cross:0, iterate:1 } },
+            { text: "深度访谈早期用户，找出问题并快速迭代", scores: { reverse:1, system:2, opportunity:2, leverage:0, cross:0, iterate:2 } },
+            { text: "把产品降价促销", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你只有1万元启动资金，想一个月内赚到3万元。你会把钱主要花在？", options: [
+            { text: "买设备和原料自己生产", scores: { reverse:0, system:1, opportunity:1, leverage:0, cross:0, iterate:1 } },
+            { text: "投信息流广告", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "请一个小网红合作带货", scores: { reverse:1, system:1, opportunity:2, leverage:2, cross:1, iterate:1 } },
+            { text: "报名创业培训班", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你看到共享充电宝很火，但你觉得这个模式有缺陷。你会？", options: [
+            { text: "认为市场已饱和，放弃", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "改进缺陷，做“共享充电宝+储物”", scores: { reverse:2, system:2, opportunity:2, leverage:1, cross:1, iterate:2 } },
+            { text: "直接复制一个品牌", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "向现有品牌提建议", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你参加创业比赛，评委说你的想法太疯狂。你会？", options: [
+            { text: "听从评委，换个稳妥项目", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "坚持己见，但收集更多数据说服他们", scores: { reverse:2, system:2, opportunity:1, leverage:0, cross:0, iterate:1 } },
+            { text: "放弃比赛", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "找几个支持者私下继续做", scores: { reverse:1, system:0, opportunity:1, leverage:1, cross:0, iterate:2 } }
+        ] },
+        { text: "你发现公司内部审批流程极其繁琐，导致项目延期。你会？", options: [
+            { text: "向上级抱怨", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "自己写一份流程优化方案并争取试点", scores: { reverse:1, system:2, opportunity:1, leverage:1, cross:0, iterate:2 } },
+            { text: "绕过流程先做再补单", scores: { reverse:1, system:0, opportunity:0, leverage:0, cross:0, iterate:1 } },
+            { text: "离职", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你打算做一个社区团购小程序，但已经有巨头进入。你会？", options: [
+            { text: "选择巨头未覆盖的小区做深做透", scores: { reverse:1, system:1, opportunity:2, leverage:1, cross:0, iterate:1 } },
+            { text: "降价打价格战", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "联合其他小平台一起对抗", scores: { reverse:0, system:1, opportunity:1, leverage:2, cross:0, iterate:1 } },
+            { text: "放弃这个方向", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你的合伙人突然撤资，公司账上只剩3个月现金流。你首先？", options: [
+            { text: "立即裁员", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "找新的投资人", scores: { reverse:0, system:0, opportunity:1, leverage:0, cross:0, iterate:1 } },
+            { text: "盘点现有资源，设计一个能立刻产生收入的轻量级服务", scores: { reverse:1, system:2, opportunity:2, leverage:2, cross:1, iterate:2 } },
+            { text: "暂停所有业务", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你看到一款海外智能硬件卖得很好，但国内没有。你会？", options: [
+            { text: "直接进口倒卖", scores: { reverse:0, system:0, opportunity:1, leverage:0, cross:0, iterate:0 } },
+            { text: "分析其技术原理，自己仿制", scores: { reverse:1, system:1, opportunity:1, leverage:0, cross:1, iterate:1 } },
+            { text: "联系国内代工厂，做功能类似但价格更低的产品", scores: { reverse:1, system:1, opportunity:2, leverage:2, cross:2, iterate:1 } },
+            { text: "引进海外品牌授权", scores: { reverse:0, system:1, opportunity:1, leverage:1, cross:0, iterate:0 } }
+        ] },
+        { text: "你做了一个知识付费课程，卖不动。你认为最可能的原因是？", options: [
+            { text: "课程定价太高", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "选题不够痛，用户没需求", scores: { reverse:0, system:1, opportunity:2, leverage:0, cross:0, iterate:1 } },
+            { text: "宣传渠道太少", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "内容太深奥", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你计划开一家健身房，但选址租金很贵。你会？", options: [
+            { text: "放弃这个位置", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "改为小型工作室，线上预约", scores: { reverse:1, system:1, opportunity:1, leverage:1, cross:0, iterate:1 } },
+            { text: "找几个教练合租分摊租金", scores: { reverse:0, system:1, opportunity:1, leverage:2, cross:0, iterate:1 } },
+            { text: "贷款硬租", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你的产品被竞争对手抄袭并低价销售。你会？", options: [
+            { text: "也降价", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "起诉对方", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "增加差异化功能，提高附加值", scores: { reverse:1, system:1, opportunity:2, leverage:1, cross:1, iterate:2 } },
+            { text: "放弃该产品线", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你听到有人说“这个行业已经红海了”。你的反应是？", options: [
+            { text: "相信他，转行", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "寻找细分蓝海市场", scores: { reverse:1, system:2, opportunity:2, leverage:1, cross:1, iterate:1 } },
+            { text: "认为他不懂，继续按原计划", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "深入调研数据再判断", scores: { reverse:0, system:2, opportunity:1, leverage:0, cross:0, iterate:1 } }
+        ] },
+        { text: "你带领一个5人小团队，大家都很忙但产出不高。你会？", options: [
+            { text: "延长工作时间", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "重新梳理工作流程，砍掉低价值环节", scores: { reverse:0, system:2, opportunity:1, leverage:1, cross:0, iterate:1 } },
+            { text: "招聘新人", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "提高绩效奖金", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你得到一笔50万的天使投资，你会优先花在？", options: [
+            { text: "市场推广", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "核心产品研发", scores: { reverse:0, system:1, opportunity:1, leverage:1, cross:0, iterate:1 } },
+            { text: "豪华办公室", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "招聘高管", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你发现一个冷门但稳定的需求，市场规模不大。你会？", options: [
+            { text: "看不起小市场，放弃", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "快速占领这个小市场，成为细分冠军", scores: { reverse:1, system:1, opportunity:2, leverage:1, cross:0, iterate:2 } },
+            { text: "等待市场变大再进入", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "尝试把需求放大", scores: { reverse:0, system:1, opportunity:1, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你的产品被用户吐槽难用。你会要求团队？", options: [
+            { text: "收集所有吐槽，按优先级改进", scores: { reverse:0, system:2, opportunity:2, leverage:0, cross:0, iterate:2 } },
+            { text: "发布道歉声明", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "重新设计整个产品", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "无视少数声音", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你看到疫情期间很多线下店倒闭，但线上办公工具火爆。你会？", options: [
+            { text: "开发一款新的办公协作软件", scores: { reverse:0, system:0, opportunity:1, leverage:0, cross:0, iterate:1 } },
+            { text: "帮助线下店转型做线上", scores: { reverse:1, system:1, opportunity:2, leverage:1, cross:1, iterate:1 } },
+            { text: "认为疫情会结束，不采取行动", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "囤积电脑设备", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你打算在淘宝开店，但竞争激烈。你会选择卖什么？", options: [
+            { text: "热门的手机壳", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "自己家乡的特产", scores: { reverse:0, system:0, opportunity:1, leverage:0, cross:0, iterate:0 } },
+            { text: "解决特定人群痛点的冷门产品", scores: { reverse:1, system:1, opportunity:2, leverage:1, cross:0, iterate:1 } },
+            { text: "跟风卖网红同款", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } }
+        ] },
+        { text: "你的技术合伙人离职，带走了核心代码。你会？", options: [
+            { text: "起诉他", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 } },
+            { text: "立刻招聘新的技术负责人", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:1 } },
+            { text: "临时用外包接替", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:1 } },
+            { text: "自己学代码顶上", scores: { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:2 } }
+        ] }
+    ];
+
+    // 创业解读库（每个维度高/低分各2-3条）
+    const ENTRE_INTERPRET = {
+        reverse: { high: ["你习惯把问题翻过来看，这种逆向思考让你常常发现别人忽略的路径。","你不太容易被主流意见裹挟，总能在对立面找到新的机会。","逆向思维是你的优势开关，你擅长用'如果不这样做会怎样'来打开局面。"], low: ["你比较依赖常规思路，偶尔试试'反过来想'，可能会看到不一样的风景。","你的思维倾向于跟随大多数人的选择。下回遇到难题，可以先问自己：如果我要故意搞砸，会怎么做？然后反过来。","逆向思维是你目前可以刻意练习的方向，每周选一个日常决定尝试反向操作。"] },
+        system: { high: ["你能看到事物之间的关联，不容易被表面现象迷惑。","你的系统思维让你在复杂局面中仍能抓住杠杆点，适合制定长期战略。","你擅长画因果图，总能预判到别人忽略的二阶效应。"], low: ["你倾向于直接解决问题，但有时忽略了一个动作带来的连锁反应。下次可以多问一句'然后呢'。","系统思维需要练习：选一个你关心的问题，列出所有相关方和可能的影响链条。","你容易头痛医头，尝试用清单把所有可能的结果写下来，再排序。"] },
+        opportunity: { high: ["你对机会极其敏感，能从别人的抱怨和麻烦中看到未被满足的需求。","你的机会雷达常年开启，总能在看似普通的地方发现价值。","你善于在信息不足时嗅到商机，经常说出'这里好像可以做个东西'。"], low: ["你倾向于看到困难而非机会。试着每天记录三个'麻烦'，并思考如果解决它，谁愿意付费。","你的机会敏感度有待提升，可以从观察身边人的不便开始。","你容易忽略缝隙市场，建议多接触不同圈层的人，听他们吐槽。"] },
+        leverage: { high: ["你擅长用少量资源撬动更大价值，懂得借力而不是蛮干。","你有很强的资源整合能力，总能把闲置资产变成生产力。","你善于找到非对称交易，让投入产出比最大化。"], low: ["你习惯先看自己缺什么，而不是谁有闲置资源。试着问'谁有这个，我能给他什么'。","资源杠杆思维可以训练：下次遇到资源不足，列出三个不用钱就能获取的途径。","你容易陷入'拥有才能使用'的思维，尝试用交换代替购买。"] },
+        cross: { high: ["你能把不同领域的知识融会贯通，经常用生物学的概念解释商业问题。","你的跨界迁移能力突出，总能给老问题带来新视角。","你善于类比和移植，是团队中打破思维定式的关键角色。"], low: ["你倾向于在单一领域内寻找答案，不妨读一读跨学科书籍，比如生物学、艺术史。","跨界能力可以刻意练习：每周找一个陌生领域的原理，强行应用到你的工作上。","你容易思维定式，试着用'如果我是物理学家会怎么看这个问题'。"] },
+        iterate: { high: ["你不怕失败，信奉小步快跑。你擅长做MVP并根据反馈快速调整。","你有极强的容错迭代思维，把每一次挫折都当作数据采集。","你的行动力强，善于从反馈中学习，是敏捷开发的天然实践者。"], low: ["你倾向于完美主义，容易因为准备不足而拖延。给自己设定'最烂但可交付'的版本。","迭代思维需要勇气：下周选一个小项目，不追求完美，快速完成并收集反馈。","你害怕犯错，试着把失败重定义为'学习机会'。"] }
+    };
+
+    const ENTRE_PERSONAS = {
+        "reverse-opportunity":{ name:"破局先锋", variants:["你擅长从逆向和缝隙中捕捉机会，是团队里的破冰船。","你总能在别人摇头的地方看到可能，适合开拓新市场。","你不按常理出牌，却常常打出王炸。"] },
+        "system-leverage":{ name:"系统架构师", variants:["你总能看清全局并撬动资源，是优秀的战略设计者。","你的系统思维和杠杆能力结合，让你擅长复杂项目管理。","你有能力将零散资源整合成高效系统。"] },
+        "opportunity-cross":{ name:"机会猎人", variants:["你对需求极其敏感，且善于跨领域借鉴，能快速把灵感变成可执行方案。","你总是先人一步发现机会，并跨界寻找解法。","你的机会敏感+跨界迁移组合，让你成为新项目的最佳发起人。"] },
+        "iterate":{ name:"实验家", variants:["你不怕失败，信奉小步快跑，适合在不确定性高的领域快速试错迭代。","你有极强的容错迭代能力，能通过快速实验找到最优路径。","你的行动力强，善于从反馈中学习。"] },
+        "cross":{ name:"跨界连接者", variants:["你擅长异花授粉，能把不同领域的知识融合创新。","你的跨界迁移能力突出，总能给老问题带来新视角。","你善于类比和移植，是团队中打破思维定式的关键角色。"] },
+        "default":{ name:"均衡开拓者", variants:["你没有明显短板，多维度均衡发展，适合在成熟体系内稳健创新。","你各项思维比较平衡，具有很好的适应性和综合判断力。","你的思维没有极端偏向，适合担任协调和整合的角色。"] }
+    };
+
+    // 创业书籍库（每维度9本）
+    const ENTRE_BOOKS = {
+        reverse: [{ title:"《创新者的窘境》", author:"克里斯坦森", reason:"理解颠覆式创新的逆向逻辑"},{ title:"《反脆弱》", author:"塔勒布", reason:"如何在不确定性中获益"},{ title:"《思考，快与慢》", author:"卡尼曼", reason:"认识思维偏误"},{ title:"《从0到1》", author:"彼得·蒂尔", reason:"垄断的秘密"},{ title:"《穷查理宝典》", author:"芒格", reason:"逆向思维模型"},{ title:"《黑天鹅》", author:"塔勒布", reason:"应对不可预知"},{ title:"《创新者的解答》", author:"克里斯坦森", reason:"破坏性创新实战"},{ title:"《影响力》", author:"西奥迪尼", reason:"反向利用心理陷阱"},{ title:"《先发影响力》", author:"西奥迪尼", reason:"预先塑造认知"}],
+        system: [{ title:"《系统之美》", author:"梅多斯", reason:"系统思维入门"},{ title:"《第五项修炼》", author:"圣吉", reason:"学习型组织"},{ title:"《原则》", author:"达利欧", reason:"系统化决策"},{ title:"《复杂》", author:"米歇尔", reason:"复杂系统启发"},{ title:"《失控》", author:"凯文·凯利", reason:"分布式系统思维"},{ title:"《规模》", author:"韦斯特", reason:"生长与衰落的规律"},{ title:"《思维模型》", author:"加布里埃尔", reason:"构建高效决策系统"},{ title:"《模型思维》", author:"佩奇", reason:"多模型分析"},{ title:"《系统思考》", author:"丹尼斯·舍伍德", reason:"实战演练"}],
+        opportunity: [{ title:"《从0到1》", author:"蒂尔", reason:"发现垄断机会"},{ title:"《精益创业》", author:"莱斯", reason:"快速验证机会"},{ title:"《需求》", author:"斯莱沃斯基", reason:"如何创造需求"},{ title:"《蓝海战略》", author:"金伟灿", reason:"开创无人竞争"},{ title:"《爆品战略》", author:"金错刀", reason:"单品爆款机会"},{ title:"《隐形冠军》", author:"西蒙", reason:"小众市场机会"},{ title:"《长尾理论》", author:"安德森", reason:"尾部需求机会"},{ title:"《免费》", author:"安德森", reason:"免费模式机会"},{ title:"《引爆点》", author:"格拉德威尔", reason:"流行潮机会"}],
+        leverage: [{ title:"《杠杆思考术》", author:"熊野整", reason:"用最少资源获最大成果"},{ title:"《免费》", author:"安德森", reason:"免费模式的杠杆效应"},{ title:"《零边际成本社会》", author:"里夫金", reason:"未来资源杠杆"},{ title:"《联盟》", author:"霍夫曼", reason:"人才杠杆"},{ title:"《平台革命》", author:"帕克", reason:"平台杠杆"},{ title:"《轻资产运营》", author:"孙连才", reason:"轻模式"},{ title:"《借势》", author:"金错刀", reason:"借力营销"},{ title:"《超级合作者》", author:"诺瓦克", reason:"合作杠杆"},{ title:"《不持有的生活》", author:"金子由纪子", reason:"资源极简"}],
+        cross: [{ title:"《穷查理宝典》", author:"芒格", reason:"跨学科思维"},{ title:"《创新算法》", author:"阿奇舒勒", reason:"跨界发明"},{ title:"《爆裂》", author:"伊藤穰一", reason:"未来跨界原则"},{ title:"《美第奇效应》", author:"约翰松", reason:"交叉创新"},{ title:"《范围》", author:"爱泼斯坦", reason:"通才的优势"},{ title:"《创造力》", author:"米哈伊", reason:"心流与跨界"},{ title:"《学问》", author:"野中郁次郎", reason:"知识创造"},{ title:"《反常识》", author:"邓肯·瓦茨", reason:"打破常识边界"},{ title:"《模型思维》", author:"佩奇", reason:"多模型跨界"}],
+        iterate: [{ title:"《精益创业》", author:"莱斯", reason:"快速迭代方法论"},{ title:"《设计冲刺》", author:"纳普", reason:"五天快速验证"},{ title:"《刻意练习》", author:"埃里克森", reason:"高效迭代技能"},{ title:"《复盘》", author:"陈中", reason:"从经验中学习"},{ title:"《敏捷革命》", author:"萨瑟兰", reason:"Scrum迭代"},{ title:"《反脆弱》", author:"塔勒布", reason:"从波动中获益"},{ title:"《失败的艺术》", author:"西贝", reason:"把失败变资产"},{ title:"《成长思维》", author:"德韦克", reason:"思维模式迭代"},{ title:"《最小阻力之路》", author:"弗里茨", reason:"创造性迭代"}]
+    };
+
+    // ========== 爱情场景数据 ==========
+    const LOVE_DIMS = [
+        { id:"expression", name:"情感表达", desc:"如何向伴侣表达爱意" },
+        { id:"conflict", name:"冲突处理", desc:"面对矛盾的方式" },
+        { id:"attachment", name:"依恋风格", desc:"安全感模式" },
+        { id:"values", name:"爱情价值观", desc:"对忠诚/自由的看法" },
+        { id:"empathy", name:"共情能力", desc:"感受对方情绪的能力" }
+    ];
+
+    // 爱情20题（高质量）
+    const LOVE_MASTER = [
+        { text: "伴侣忘记了你们的纪念日，你的第一反应是？", options: [
+            { text: "非常生气，觉得他不重视我", scores: { expression:0, conflict:0, attachment:1, values:1, empathy:0 } },
+            { text: "有点失落，但会直接告诉他我的感受", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:1 } },
+            { text: "装作不在意，但心里记着", scores: { expression:0, conflict:1, attachment:1, values:0, empathy:0 } },
+            { text: "理解他可能太忙，主动提醒", scores: { expression:1, conflict:1, attachment:2, values:1, empathy:2 } }
+        ] },
+        { text: "你和伴侣因为小事吵架，你会？", options: [
+            { text: "冷战，等他先道歉", scores: { expression:0, conflict:0, attachment:1, values:1, empathy:0 } },
+            { text: "主动沟通，表达自己的感受", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "翻旧账，把问题扩大", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "暂时分开冷静，再谈", scores: { expression:1, conflict:1, attachment:1, values:1, empathy:1 } }
+        ] },
+        { text: "伴侣情绪低落，你会？", options: [
+            { text: "默默陪伴，等他主动说", scores: { expression:1, conflict:0, attachment:2, values:1, empathy:1 } },
+            { text: "直接问怎么了并尝试安慰", scores: { expression:2, conflict:1, attachment:2, values:2, empathy:2 } },
+            { text: "给他空间，自己先忙别的", scores: { expression:0, conflict:0, attachment:0, values:1, empathy:0 } },
+            { text: "讲道理分析问题", scores: { expression:1, conflict:2, attachment:1, values:1, empathy:0 } }
+        ] },
+        { text: "你觉得一段关系中，最重要的是？", options: [
+            { text: "信任和忠诚", scores: { expression:1, conflict:1, attachment:2, values:2, empathy:1 } },
+            { text: "激情和浪漫", scores: { expression:2, conflict:0, attachment:0, values:1, empathy:0 } },
+            { text: "经济基础和物质", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "互相理解和成长", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } }
+        ] },
+        { text: "你发现伴侣和前任还有联系，你会？", options: [
+            { text: "立即质问，要求删除", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "心里不舒服但不说", scores: { expression:0, conflict:1, attachment:1, values:0, empathy:0 } },
+            { text: "平静沟通，表达你的感受和底线", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "无所谓，相信他", scores: { expression:1, conflict:0, attachment:1, values:1, empathy:1 } }
+        ] },
+        { text: "你和伴侣对未来规划不一致（比如是否结婚、生孩子），你会？", options: [
+            { text: "坚持自己的想法，要求对方妥协", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "放弃自己的需求，迁就对方", scores: { expression:0, conflict:0, attachment:1, values:0, empathy:1 } },
+            { text: "深入沟通，寻找双方都能接受的方案", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "暂时搁置，以后再谈", scores: { expression:0, conflict:1, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "伴侣生病住院，你工作很忙，你会？", options: [
+            { text: "请假全程陪伴", scores: { expression:2, conflict:0, attachment:2, values:2, empathy:2 } },
+            { text: "请护工，下班后去看", scores: { expression:1, conflict:0, attachment:1, values:1, empathy:1 } },
+            { text: "让他自己照顾自己", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "打电话问候，但不去", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你觉得在爱情中，你应该保持多少独立性？", options: [
+            { text: "完全独立，各自有各自的生活", scores: { expression:0, conflict:1, attachment:0, values:1, empathy:0 } },
+            { text: "适度依赖，但保留个人空间", scores: { expression:2, conflict:1, attachment:2, values:2, empathy:1 } },
+            { text: "完全依赖，对方就是我的一切", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "看情况而定", scores: { expression:0, conflict:0, attachment:1, values:0, empathy:0 } }
+        ] },
+        { text: "你的伴侣经常忙于工作忽略你，你会？", options: [
+            { text: "抱怨、指责", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "找机会认真沟通你的感受", scores: { expression:2, conflict:2, attachment:2, values:1, empathy:2 } },
+            { text: "自己也变忙，故意冷落", scores: { expression:0, conflict:1, attachment:0, values:0, empathy:0 } },
+            { text: "默默忍受", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你们因为钱的问题产生分歧，你会？", options: [
+            { text: "坚持自己的消费观", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "完全听对方的", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "一起制定预算和理财计划", scores: { expression:2, conflict:2, attachment:1, values:2, empathy:2 } },
+            { text: "回避不谈", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你发现伴侣对你撒谎，你会？", options: [
+            { text: "大吵一架", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "冷静询问原因，再决定是否原谅", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "不再信任，准备分手", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "假装不知道", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你和伴侣的社交圈子差异很大，你会？", options: [
+            { text: "强行融入对方圈子", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "各自保留，偶尔参与", scores: { expression:1, conflict:1, attachment:2, values:2, empathy:1 } },
+            { text: "要求对方改变", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "因此减少相处时间", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你觉得在爱情中，“付出”和“回报”应该怎么平衡？", options: [
+            { text: "必须对等，否则不公平", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "我愿意多付出，不求回报", scores: { expression:0, conflict:0, attachment:1, values:1, empathy:1 } },
+            { text: "互相体谅，动态平衡", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "没想过这个问题", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你的伴侣在你朋友面前让你难堪，你会？", options: [
+            { text: "当场翻脸", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "私下沟通，告诉他不喜欢这样", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "忍气吞声", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "以后也让他难堪", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你觉得异地恋能长久吗？", options: [
+            { text: "不能，迟早分手", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "可以，但需要很强的信任和沟通", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "看情况，不确定", scores: { expression:0, conflict:0, attachment:1, values:0, empathy:0 } },
+            { text: "完全没问题", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你会为了爱情放弃重要的职业机会吗？", options: [
+            { text: "会，爱情至上", scores: { expression:1, conflict:0, attachment:1, values:0, empathy:1 } },
+            { text: "不会，事业更重要", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "看具体情况，尽量平衡", scores: { expression:2, conflict:1, attachment:2, values:2, empathy:2 } },
+            { text: "没遇到过，不知道", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你的伴侣总是抱怨你不够浪漫，你会？", options: [
+            { text: "觉得他无理取闹", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "尝试学习制造惊喜", scores: { expression:2, conflict:1, attachment:1, values:1, empathy:2 } },
+            { text: "反问对方哪里浪漫", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "置之不理", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你们在一起很久了，激情消退，你会？", options: [
+            { text: "觉得不爱了，想分手", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "主动创造新鲜感", scores: { expression:2, conflict:1, attachment:2, values:1, empathy:2 } },
+            { text: "接受平淡，顺其自然", scores: { expression:0, conflict:0, attachment:1, values:1, empathy:1 } },
+            { text: "责怪对方", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你发现自己的需求在变化，和伴侣不再匹配，你会？", options: [
+            { text: "强行继续，假装没事", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "坦诚沟通，一起调整", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "直接分手", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } },
+            { text: "找别人倾诉", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] },
+        { text: "你认为理想中的爱情应该是怎样的？", options: [
+            { text: "轰轰烈烈，刻骨铭心", scores: { expression:1, conflict:0, attachment:0, values:1, empathy:0 } },
+            { text: "平平淡淡，相互陪伴", scores: { expression:1, conflict:1, attachment:2, values:1, empathy:1 } },
+            { text: "共同成长，互相成就", scores: { expression:2, conflict:2, attachment:2, values:2, empathy:2 } },
+            { text: "没想过", scores: { expression:0, conflict:0, attachment:0, values:0, empathy:0 } }
+        ] }
+    ];
+
+    const LOVE_INTERPRET = {
+        expression:{ high:["你能自然地表达情感，让伴侣清楚你的感受，这是亲密关系的润滑剂。","你擅长用语言和行动传递爱意，很少让伴侣猜心思。","你的情感表达直接而温暖，容易建立深度连接。"], low:["你倾向于隐藏情绪，有时会让伴侣感到困惑。试着从小事开始表达感受。","你不太习惯表达爱意，可以尝试每天一句真诚的赞美。","你的情感表达较为含蓄，不妨用写信或礼物作为媒介。"] },
+        conflict:{ high:["你面对冲突时能冷静沟通，寻找双赢方案。这是成熟关系的标志。","你善于在争吵中先暂停，避免伤害性言语。","你的冲突处理能力让关系在矛盾后更加牢固。"], low:["你容易在冲突中爆发或逃避，可以学习'非暴力沟通'。","你害怕争吵，但回避会让问题积累。试着说出你的感受而非指责。","你的冲突处理方式需要升级，尝试用'我句式'表达需求。"] },
+        attachment:{ high:["你有安全的依恋风格，信任对方也保持独立。这是最稳定的关系模式。","你在亲密关系中既不过度依赖也不疏离，能给对方舒适的空间。","你的依恋风格健康，容易建立长期稳定的感情。"], low:["你可能是焦虑或回避型依恋，常感到不安或想逃离。可以通过自我觉察改善。","你容易在关系中患得患失，试着建立自己的社交圈和爱好。","你的依恋模式让你容易受伤，推荐阅读《关系的重建》。"] },
+        values:{ high:["你清楚自己在爱情中要什么，不轻易妥协核心价值观。","你的爱情价值观清晰而稳定，能吸引同频的人。","你重视忠诚和尊重，这为关系打下坚实基础。"], low:["你的爱情价值观尚不明确，容易随波逐流。可以列出你的三条底线。","你有时会为了关系放弃原则，长期可能感到压抑。","你的价值观需要梳理，建议通过复盘过往感情找到模式。"] },
+        empathy:{ high:["你总能敏锐地感知伴侣的情绪，并在恰当时候给予支持。","你的共情能力让伴侣觉得被深刻理解，这是亲密感的来源。","你善于换位思考，很少把自己的感受强加于人。"], low:["你有时难以理解伴侣的感受，可以练习'倾听而不评判'。","你的共情能力有待提升，试着重复对方的话表示你听到了。","你容易从自己的角度出发，多问'如果我是他，会怎么想'。"] }
+    };
+
+    const LOVE_PERSONAS = {
+        "expression-conflict":{ name:"沟通艺术家", variants:["你擅长用温和的方式化解矛盾，让关系在沟通中升温。","你的表达和冲突处理能力出众，是伴侣的情绪稳定器。"] },
+        "attachment-values":{ name:"安全港湾", variants:["你给予伴侣稳定的安全感，同时坚持自己的价值边界。","你的依恋风格和价值观非常健康，适合长期承诺。"] },
+        "empathy":{ name:"心灵捕手", variants:["你的共情能力极强，总能第一时间感受到伴侣的喜怒哀乐。","你善于理解他人，是朋友和伴侣最愿意倾诉的对象。"] },
+        "default":{ name:"平衡恋人", variants:["你在各方面表现均衡，只要持续自我觉察，关系会越来越顺。","你没有极端倾向，适合与不同类型的人磨合成长。"] }
+    };
+
+     const LOVE_BOOKS = {
+        expression: [{ title:"《爱的五种语言》", author:"查普曼", reason:"发现彼此的表达偏好"},{ title:"《非暴力沟通》", author:"卢森堡", reason:"表达感受和需求"},{ title:"《亲密关系》", author:"米勒", reason:"科学解读情感表达"},{ title:"《爱的艺术》", author:"弗洛姆", reason:"爱的理论与实践"},{ title:"《感受爱》", author:"西格尔", reason:"如何有效传递爱"},{ title:"《恰到好处的亲密》", author:"基洛", reason:"平衡距离与表达"},{ title:"《只需倾听》", author:"郭海燕", reason:"倾听比表达更重要"},{ title:"《沟通的艺术》", author:"阿德勒", reason:"综合沟通技巧"},{ title:"《高难度对话》", author:"道格拉斯", reason:"处理棘手情感话题"}],
+        conflict: [{ title:"《冲突的力量》", author:"塔瓦布", reason:"如何把争吵变契机"},{ title:"《如何正确吵架》", author:"莱特", reason:"建设性冲突指南"},{ title:"《非暴力沟通》", author:"卢森堡", reason:"化解冲突的圣经"},{ title:"《爱的博弈》", author:"戈特曼", reason:"冲突中的信任修复"},{ title:"《愤怒之舞》", author:"勒纳", reason:"健康表达愤怒"},{ title:"《解决冲突的艺术》", author:"尼伦贝格", reason:"共赢谈判"},{ title:"《关键对话》", author:"帕特森", reason:"高风险对话技巧"},{ title:"《相处之道》", author:"菲什", reason:"日常摩擦处理"},{ title:"《婚姻的考验》", author:"约翰逊", reason:"冲突中的情绪聚焦"}],
+        attachment: [{ title:"《关系的重建》", author:"莱文", reason:"依恋理论实战"},{ title:"《安全基地》", author:"鲍尔比", reason:"依恋理论经典"},{ title:"《亲密关系与情感依赖》", author:"洛克", reason:"依恋风格解析"},{ title:"《拥抱你的敏感情绪》", author:"伊尔斯利", reason:"接纳焦虑型依恋"},{ title:"《逃避亲密》", author:"卡特", reason:"回避型依恋自救"},{ title:"《依恋与亲密关系》", author:"约翰逊", reason:"情绪聚焦疗法"},{ title:"《心理治疗中的依恋》", author:"沃勒", reason:"专业依恋理论"},{ title:"《读懂依恋》", author:"休斯", reason:"儿童与成人依恋"},{ title:"《安全联结》", author:"贝克尔", reason:"重建信任与安全感"}],
+        values: [{ title:"《爱的五种语言》", author:"查普曼", reason:"价值观匹配"},{ title:"《亲密关系》", author:"米勒", reason:"科学解读爱情价值观"},{ title:"《幸福婚姻》", author:"戈特曼", reason:"价值观冲突处理"},{ title:"《爱的重建》", author:"威尔伍德", reason:"重塑爱情信念"},{ title:"《婚姻的意义》", author:"凯勒", reason:"从信仰看爱情价值观"},{ title:"《爱的极简》", author:"贝克尔", reason:"剥离杂质，回归核心"},{ title:"《选择爱》", author:"里奇", reason:"如何主动选择价值观"},{ title:"《爱与尊重》", author:"埃格里斯", reason:"男女价值观差异"},{ title:"《天长地久》", author:"戈特曼", reason:"价值观磨合指南"}],
+        empathy: [{ title:"《共情的力量》", author:"乔拉米卡利", reason:"提升共情能力"},{ title:"《非暴力沟通》", author:"卢森堡", reason:"共情沟通技巧"},{ title:"《倾听》", author:"尼科尔斯", reason:"倾听即共情"},{ title:"《情绪的力量》", author:"布兰克", reason:"识别他人情绪"},{ title:"《同理心》", author:"克鲁格", reason:"共情的科学"},{ title:"《高情商共情》", author:"霍华德", reason:"职场与生活共情"},{ title:"《共情时代》", author:"德瓦尔", reason:"动物与人类的共情"},{ title:"《共情沟通》", author:"金", reason:"实战共情对话"},{ title:"《你如何感受世界》", author:"巴伦", reason:"共情差异心理学"}]
+    };
+
+    // ========== 场景独立变量 ==========
+    let currentScene = 'entre';
+    let entreQuestions = null;
+    let loveQuestions = null;
+    let currentChart = null;
+
+    // ========== 渲染函数 ==========
+    function renderEntre() {
+        if(!entreQuestions) entreQuestions = randomQuestions(ENTRE_MASTER_FULL, 15);
+        const container = document.getElementById('entreQuestionsContainer');
+        container.innerHTML = '';
+        entreQuestions.forEach((q, idx) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.id = `entreCard${idx}`;
+            card.innerHTML = `<div class="q-text">${idx+1}. ${q.text}</div>`;
+            const optsDiv = document.createElement('div');
+            q.options.forEach((opt, optIdx) => {
+                const optId = `entre_q${idx}_opt${optIdx}`;
+                const optDiv = document.createElement('div');
+                optDiv.className = 'option';
+                optDiv.innerHTML = `<input type="radio" name="entre_q${idx}" value="${optIdx}" id="${optId}"><label for="${optId}">${opt.text}</label>`;
+                const radio = optDiv.querySelector('input');
+                radio.addEventListener('change', () => {
+                    document.querySelectorAll(`#entreCard${idx} .option`).forEach(el => el.classList.remove('selected'));
+                    optDiv.classList.add('selected');
+                });
+                optsDiv.appendChild(optDiv);
+            });
+            card.appendChild(optsDiv);
+            container.appendChild(card);
+        });
+    }
+
+    function renderLove() {
+        if(!loveQuestions) loveQuestions = randomQuestions(LOVE_MASTER, 15);
+        const container = document.getElementById('loveQuestionsContainer');
+        container.innerHTML = '';
+        loveQuestions.forEach((q, idx) => {
+            const card = document.createElement('div');
+            card.className = 'question-card';
+            card.id = `loveCard${idx}`;
+            card.innerHTML = `<div class="q-text">${idx+1}. ${q.text}</div>`;
+            const optsDiv = document.createElement('div');
+            q.options.forEach((opt, optIdx) => {
+                const optId = `love_q${idx}_opt${optIdx}`;
+                const optDiv = document.createElement('div');
+                optDiv.className = 'option';
+                optDiv.innerHTML = `<input type="radio" name="love_q${idx}" value="${optIdx}" id="${optId}"><label for="${optId}">${opt.text}</label>`;
+                const radio = optDiv.querySelector('input');
+                radio.addEventListener('change', () => {
+                    document.querySelectorAll(`#loveCard${idx} .option`).forEach(el => el.classList.remove('selected'));
+                    optDiv.classList.add('selected');
+                });
+                optsDiv.appendChild(optDiv);
+            });
+            card.appendChild(optsDiv);
+            container.appendChild(card);
+        });
+    }
+
+    // ========== 评分函数 ==========
+    function computeEntreScores() {
+        let total = { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 };
+        let maxPoss = { reverse:0, system:0, opportunity:0, leverage:0, cross:0, iterate:0 };
+        for(let i=0;i<entreQuestions.length;i++){
+            const selected = document.querySelector(`input[name="entre_q${i}"]:checked`);
+            if(!selected) return null;
+            const optIdx = parseInt(selected.value);
+            const scores = entreQuestions[i].options[optIdx].scores;
+            for(let d of ENTRE_DIMS){
+                total[d.id] += scores[d.id];
+                let maxInQ = 0;
+                for(let opt of entreQuestions[i].options) maxInQ = Math.max(maxInQ, opt.scores[d.id]);
+                maxPoss[d.id] += maxInQ;
+            }
+        }
+        let pct = {};
+        ENTRE_DIMS.forEach(d => { pct[d.id] = maxPoss[d.id]===0?0:(total[d.id]/maxPoss[d.id])*100; });
+        return pct;
+    }
+
+    function computeLoveScores() {
+        let total = { expression:0, conflict:0, attachment:0, values:0, empathy:0 };
+        let maxPoss = { expression:0, conflict:0, attachment:0, values:0, empathy:0 };
+        for(let i=0;i<loveQuestions.length;i++){
+            const selected = document.querySelector(`input[name="love_q${i}"]:checked`);
+            if(!selected) return null;
+            const optIdx = parseInt(selected.value);
+            const scores = loveQuestions[i].options[optIdx].scores;
+            for(let d of LOVE_DIMS){
+                total[d.id] += scores[d.id];
+                let maxInQ = 0;
+                for(let opt of loveQuestions[i].options) maxInQ = Math.max(maxInQ, opt.scores[d.id]);
+                maxPoss[d.id] += maxInQ;
+            }
+        }
+        let pct = {};
+        LOVE_DIMS.forEach(d => { pct[d.id] = maxPoss[d.id]===0?0:(total[d.id]/maxPoss[d.id])*100; });
+        return pct;
+    }
+
+    // ========== 人格画像获取 ==========
+    function getEntrePersona(pct) {
+        let sorted = [...ENTRE_DIMS].sort((a,b)=>pct[b.id]-pct[a.id]);
+        let top1=sorted[0].id, top2=sorted[1].id;
+        let key='default';
+        if(top1==='reverse' && top2==='opportunity') key='reverse-opportunity';
+        else if(top1==='system' && top2==='leverage') key='system-leverage';
+        else if(top1==='opportunity' && top2==='cross') key='opportunity-cross';
+        else if(top1==='iterate') key='iterate';
+        else if(top1==='cross') key='cross';
+        const p = ENTRE_PERSONAS[key];
+        return { name:p.name, desc:randItem(p.variants) };
+    }
+    function getLovePersona(pct) {
+        let sorted = [...LOVE_DIMS].sort((a,b)=>pct[b.id]-pct[a.id]);
+        let top1=sorted[0].id, top2=sorted[1].id;
+        let key='default';
+        if(top1==='expression' && top2==='conflict') key='expression-conflict';
+        else if(top1==='attachment' && top2==='values') key='attachment-values';
+        else if(top1==='empathy') key='empathy';
+        const p = LOVE_PERSONAS[key];
+        return { name:p.name, desc:randItem(p.variants) };
+    }
+
+    // ========== 生成报告HTML ==========
+    function buildReportHtml(dims, pct, interpretMap, persona, booksMap, isKaizhi, minDim) {
+        let dimHtml = '';
+        for(let d of dims){
+            let score = pct[d.id];
+            let level = score>=60?'high':'low';
+            let interp = randItem(interpretMap[d.id][level]);
+            dimHtml += `<div class="score-item"><div class="score-name">${d.name} — ${Math.round(score)}分</div><div class="score-bar-bg"><div class="score-bar-fill" style="width:${score}%;"></div></div><div style="font-size:0.8rem;margin-top:5px;">${interp}</div></div>`;
+        }
+        let books = shuffleArray([...booksMap[minDim.id]]).slice(0,3);
+        let bookHtml = '<div class="book-list">';
+        books.forEach(b => bookHtml += `<div class="book-item"><strong>《${b.title}》</strong> ${b.author}<br>📖 ${b.reason}</div>`);
+        bookHtml += '</div>';
+        const overallAdvice = isKaizhi ? "🎉 恭喜！你已具备开智思维。下一步建议聚焦你最薄弱的维度进行突破，将优势转化为行动。" : "📌 你目前处于未开智阶段，但这完全可以通过训练改变。建议从每天做一个反常识练习开始，30天后重测。";
+        return `<div class="report">
+            <div class="persona-card"><div class="persona-name">${persona.name}</div><div>${persona.desc}</div><div class="kaizhi-badge">${isKaizhi?'✅ 已开智':'❌ 未开智'}</div></div>
+            <div class="chart-container"><canvas id="modalRadarChart" width="400" height="400"></canvas></div>
+            <div class="dimension-scores">${dimHtml}</div>
+            <div class="advice-box"><strong>📈 整体提升指南</strong><br>${overallAdvice}</div>
+            <div class="advice-box"><strong>📚 推荐阅读（针对短板：${minDim.name}）</strong>${bookHtml}</div>
+            <div class="interact-buttons"><button class="interact-btn" id="modalShare">📸 保存报告为图片</button><button class="interact-btn" id="modalDaily">🎲 每日开智挑战</button><button class="interact-btn" id="modalRetest">🔄 重测本场景</button></div>
+            <div class="daily-challenge" id="modalDailyBox">点击上方按钮获取今日挑战</div>
+        </div>`;
+    }
+
+    // ========== 模态框逻辑 ==========
+    async function showModal(htmlContent, pct, dims, sceneType) {
+        const modal = document.getElementById('resultModal');
+        const container = document.getElementById('modalReportContainer');
+        container.innerHTML = htmlContent;
+        modal.style.display = 'block';
+        setTimeout(() => {
+            const canvas = document.getElementById('modalRadarChart');
+            if(canvas){
+                if(currentChart) currentChart.destroy();
+                currentChart = new Chart(canvas, {
+                    type:'radar',
+                    data:{ labels:dims.map(d=>d.name), datasets:[{ label:'得分 (%)', data:dims.map(d=>pct[d.id]), backgroundColor:'rgba(59,130,246,0.2)', borderColor:'#3b82f6', borderWidth:2 }] },
+                    options:{ responsive:true, maintainAspectRatio:true, scales:{ r:{ beginAtZero:true, max:100 } } }
+                });
+            }
+            const shareBtn = document.getElementById('modalShare');
+            const dailyBtn = document.getElementById('modalDaily');
+            const retestBtn = document.getElementById('modalRetest');
+            if(shareBtn){
+                shareBtn.onclick = () => {
+                    html2canvas(container).then(canvas => {
+                        let link = document.createElement('a');
+                        link.download = `${sceneType}_report.png`;
+                        link.href = canvas.toDataURL();
+                        link.click();
+                    });
+                };
+            }
+            if(retestBtn){
+                retestBtn.onclick = () => {
+                    modal.style.display = 'none';
+                    if(sceneType === 'entre') { entreQuestions = null; renderEntre(); }
+                    else { loveQuestions = null; renderLove(); }
+                };
+            }
+            if(dailyBtn){
+                dailyBtn.onclick = () => {
+                    const challenges = ["今天尝试一个反常识的小决定","写下最近的三个情绪并分析原因","规划接下来24小时的时间块","对一项消费执行延迟24小时","找一个朋友分享你的测评结果并讨论"];
+                    const chal = randItem(challenges);
+                    const box = document.getElementById('modalDailyBox');
+                    if(box) box.innerHTML = `🎯 今日开智挑战：${chal}`;
+                };
+            }
+        }, 50);
+    }
+
+    async function handleEntreSubmit() {
+        const pct = computeEntreScores();
+        if(!pct){ alert('请完成所有题目后再提交。'); return; }
+        const avg = Object.values(pct).reduce((a,b)=>a+b,0)/ENTRE_DIMS.length;
+        const isKaizhi = avg>=60;
+        const persona = getEntrePersona(pct);
+        const minDim = ENTRE_DIMS.reduce((a,b)=>pct[a.id]<pct[b.id]?a:b, ENTRE_DIMS[0]);
+        const html = buildReportHtml(ENTRE_DIMS, pct, ENTRE_INTERPRET, persona, ENTRE_BOOKS, isKaizhi, minDim);
+        showModal(html, pct, ENTRE_DIMS, 'entre');
+    }
+
+    async function handleLoveSubmit() {
+        const pct = computeLoveScores();
+        if(!pct){ alert('请完成所有题目后再提交。'); return; }
+        const avg = Object.values(pct).reduce((a,b)=>a+b,0)/LOVE_DIMS.length;
+        const isKaizhi = avg>=60;
+        const persona = getLovePersona(pct);
+        const minDim = LOVE_DIMS.reduce((a,b)=>pct[a.id]<pct[b.id]?a:b, LOVE_DIMS[0]);
+        const html = buildReportHtml(LOVE_DIMS, pct, LOVE_INTERPRET, persona, LOVE_BOOKS, isKaizhi, minDim);
+        showModal(html, pct, LOVE_DIMS, 'love');
+    }
+
+    // ========== 场景切换与初始化 ==========
+    function switchScene(scene) {
+        currentScene = scene;
+        document.querySelectorAll('.scene-pane').forEach(pane => pane.classList.remove('active-pane'));
+        document.getElementById(`${scene}Pane`).classList.add('active-pane');
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelector(`.tab-btn[data-scene="${scene}"]`).classList.add('active');
+        if(scene === 'entre') renderEntre();
+        else renderLove();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchScene(btn.dataset.scene));
+    });
+    document.getElementById('entreSubmitBtn').addEventListener('click', handleEntreSubmit);
+    document.getElementById('loveSubmitBtn').addEventListener('click', handleLoveSubmit);
+
+    document.querySelector('.close-modal').onclick = () => document.getElementById('resultModal').style.display = 'none';
+    window.onclick = (e) => { if(e.target === document.getElementById('resultModal')) document.getElementById('resultModal').style.display = 'none'; };
+
+    renderEntre();
+    renderLove();
+    switchScene('entre');
+</script>
+</body>
+</html>
